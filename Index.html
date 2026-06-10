@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="ms" class="h-full">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Analisa PBD Matematik</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; box-sizing: border-box; }
+    html, body, #app { height: 100%; }
+    .fade-in { animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    @media print {
+      header, .no-print { display: none !important; }
+      main { overflow: visible !important; }
+      .print-visible { display: block !important; }
+      .tab-content.hidden { display: none !important; }
+      body, #app { background: white !important; }
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-50">
+  <div id="app" class="h-full w-full flex flex-col">
+    <header class="bg-gradient-to-r from-emerald-700 to-teal-600 text-white px-4 sm:px-6 py-5 shadow-lg sticky top-0 z-40 flex-shrink-0">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex items-center gap-4 mb-4">
+          <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+            <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Sistem Analisa Pentaksiran Bilik Darjah</h1>
+            <p class="text-emerald-100 text-sm font-medium">MATEMATIK • SK RAJA BAHAR</p>
+          </div>
+          <a id="sheet-link" href="#" target="_blank" class="hidden no-print bg-white/15 hover:bg-white/25 text-white font-semibold px-3 py-2 rounded-lg text-sm transition items-center gap-2">
+            <i data-lucide="sheet" class="w-4 h-4"></i> Google Sheet
+          </a>
+        </div>
+        <div class="flex gap-2 flex-wrap no-print">
+          <button data-tab="data" class="tab-btn bg-white/25 text-white font-medium px-4 py-2 rounded-lg text-sm transition flex items-center gap-2"><i data-lucide="database" class="w-4 h-4"></i> Data Murid</button>
+          <button data-tab="analisis" class="tab-btn bg-white/15 hover:bg-white/25 text-white font-medium px-4 py-2 rounded-lg text-sm transition flex items-center gap-2"><i data-lucide="line-chart" class="w-4 h-4"></i> Analisa & Laporan</button>
+          <button data-tab="tahun" class="tab-btn bg-white/15 hover:bg-white/25 text-white font-medium px-4 py-2 rounded-lg text-sm transition flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4"></i> Perbandingan Tahun</button>
+          <button data-tab="kelas" class="tab-btn bg-white/15 hover:bg-white/25 text-white font-medium px-4 py-2 rounded-lg text-sm transition flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i> Perbandingan Kelas</button>
+          <button data-tab="murid" class="tab-btn bg-white/15 hover:bg-white/25 text-white font-medium px-4 py-2 rounded-lg text-sm transition flex items-center gap-2"><i data-lucide="user-check" class="w-4 h-4"></i> Keputusan Murid</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-auto">
+      <div class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+        <div id="status-box" class="hidden no-print px-4 py-3 rounded-lg text-sm font-semibold"></div>
+
+        <section id="tab-data" class="tab-content space-y-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-lg p-4 shadow-sm border border-slate-100">
+              <p class="text-xs text-slate-500 font-medium">Jumlah Murid</p>
+              <p id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-lg p-4 shadow-sm border border-slate-100">
+              <p class="text-xs text-slate-500 font-medium">TP 4-6 (Pertengahan)</p>
+              <p id="stat-mid" class="text-2xl font-bold text-emerald-600 mt-1">0%</p>
+            </div>
+            <div class="bg-white rounded-lg p-4 shadow-sm border border-slate-100">
+              <p class="text-xs text-slate-500 font-medium">TP 4-6 (Akhir)</p>
+              <p id="stat-end" class="text-2xl font-bold text-teal-600 mt-1">0%</p>
+            </div>
+            <div class="bg-white rounded-lg p-4 shadow-sm border border-slate-100">
+              <p class="text-xs text-slate-500 font-medium">Lulus UASA</p>
+              <p id="stat-uasa" class="text-2xl font-bold text-blue-600 mt-1">0%</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-lg shadow-sm border border-slate-100 overflow-hidden no-print">
+            <button id="toggle-form-btn" class="w-full px-6 py-4 flex items-center justify-between hover:bg-slate-50 transition">
+              <span class="font-semibold text-slate-700 flex items-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i> Tambah / Edit Rekod Murid</span>
+              <i data-lucide="chevron-down" id="form-chevron" class="w-5 h-5 text-slate-400 transition-transform"></i>
+            </button>
+            <div id="form-panel" class="hidden px-6 pb-6 fade-in">
+              <div id="form-title" class="hidden"></div>
+              <form id="add-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-2">
+                <div>
+                  <label for="inp-tahun" class="block text-xs font-semibold text-slate-600 mb-1">Tahun</label>
+                  <select id="inp-tahun" class="input-field" required></select>
+                </div>
+                <div>
+                  <label for="inp-nama" class="block text-xs font-semibold text-slate-600 mb-1">Nama Murid</label>
+                  <input id="inp-nama" list="list-nama" type="text" placeholder="Pilih atau taip nama" class="input-field" required>
+                  <datalist id="list-nama"></datalist>
+                </div>
+                <div>
+                  <label for="inp-kelas" class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+                  <input id="inp-kelas" list="list-kelas" type="text" placeholder="Pilih atau taip kelas" class="input-field" required>
+                  <datalist id="list-kelas"></datalist>
+                </div>
+                <div>
+                  <label for="inp-pbd-mid" class="block text-xs font-semibold text-slate-600 mb-1">PBD Pertengahan Tahun (TP)</label>
+                  <select id="inp-pbd-mid" class="input-field">
+                    <option value="">-- Tidak diisi --</option>
+                    <option value="1">TP 1</option><option value="2">TP 2</option><option value="3">TP 3</option>
+                    <option value="4">TP 4</option><option value="5">TP 5</option><option value="6">TP 6</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="inp-pbd-end" class="block text-xs font-semibold text-slate-600 mb-1">PBD Akhir Tahun (TP)</label>
+                  <select id="inp-pbd-end" class="input-field">
+                    <option value="">-- Tidak diisi --</option>
+                    <option value="1">TP 1</option><option value="2">TP 2</option><option value="3">TP 3</option>
+                    <option value="4">TP 4</option><option value="5">TP 5</option><option value="6">TP 6</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="inp-uasa" class="block text-xs font-semibold text-slate-600 mb-1">UASA (Gred)</label>
+                  <select id="inp-uasa" class="input-field">
+                    <option value="">-- Tidak diambil UASA --</option>
+                    <option value="A">A (82-100) Cemerlang</option>
+                    <option value="B">B (66-81) Kepujian</option>
+                    <option value="C">C (50-65) Baik</option>
+                    <option value="D">D (35-49) Memuaskan</option>
+                    <option value="E">E (20-34) Tahap Minimum</option>
+                    <option value="F">F (0-19) Tidak Mencapai</option>
+                  </select>
+                </div>
+                <div class="md:col-span-2 lg:col-span-3 flex flex-wrap gap-3 mt-2">
+                  <button type="submit" id="submit-btn" class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold px-6 py-2.5 rounded-lg text-sm transition flex items-center gap-2"><i data-lucide="save" class="w-4 h-4"></i> Simpan</button>
+                  <button type="button" id="cancel-edit-btn" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold px-6 py-2.5 rounded-lg text-sm transition">Batal Edit</button>
+                  <button type="reset" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold px-6 py-2.5 rounded-lg text-sm transition">Reset</button>
+                  <button type="button" id="reload-btn" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-6 py-2.5 rounded-lg text-sm transition flex items-center gap-2"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Muat Semula Sheet</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3 items-center no-print">
+            <select id="filter-tahun" class="input-field w-auto"><option value="">Semua Tahun</option></select>
+            <select id="filter-kelas" class="input-field w-auto"><option value="">Semua Kelas</option></select>
+            <input id="filter-search" type="text" placeholder="Cari nama murid..." class="input-field flex-1 min-w-[200px]">
+          </div>
+
+          <div class="bg-white rounded-lg shadow-sm border border-slate-100 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b border-slate-100">
+                  <tr>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">Bil</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">Tahun</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">Nama Murid</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">Kelas</th>
+                    <th class="px-4 py-3 text-center font-semibold text-slate-600">PBD Pertengahan</th>
+                    <th class="px-4 py-3 text-center font-semibold text-slate-600">PBD Akhir</th>
+                    <th class="px-4 py-3 text-center font-semibold text-slate-600">UASA</th>
+                    <th class="px-4 py-3 text-center font-semibold text-slate-600 no-print">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+              </table>
+            </div>
+            <div id="empty-state" class="hidden px-6 py-12 text-center text-slate-400">
+              <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-3 opacity-50"></i>
+              <p class="font-medium">Tiada rekod dijumpai</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-analisis" class="tab-content hidden space-y-6">
+          <div class="flex flex-wrap gap-3 items-center no-print bg-white rounded-lg shadow-sm border border-slate-100 p-4">
+            <span class="text-sm font-semibold text-slate-600">Filter Analisis:</span>
+            <select id="analisis-filter-tahun" class="input-field w-auto"><option value="">Semua Tahun</option></select>
+            <select id="analisis-filter-kelas" class="input-field w-auto"><option value="">Semua Kelas</option></select>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6">
+              <h2 class="section-title"><i data-lucide="pie-chart" class="w-5 h-5 text-emerald-600"></i> Ringkasan UASA</h2>
+              <div class="text-center p-6 bg-blue-50 rounded-lg">
+                <p class="text-sm text-blue-600 font-medium mb-1">% Pencapaian A-E</p>
+                <p id="analisis-uasa-pct" class="text-4xl font-bold text-blue-700">0%</p>
+              </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6">
+              <h2 class="section-title"><i data-lucide="layers" class="w-5 h-5 text-emerald-600"></i> Bilangan TP Pertengahan</h2>
+              <div class="space-y-2" id="analisis-tp-mid-count"></div>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6">
+              <h2 class="section-title"><i data-lucide="layers" class="w-5 h-5 text-teal-600"></i> Bilangan TP Akhir</h2>
+              <div class="space-y-2" id="analisis-tp-end-count"></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6">
+            <h2 class="section-title"><i data-lucide="bar-chart-2" class="w-5 h-5 text-emerald-600"></i> Pencapaian Tahap Penguasaan</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div><h3 class="font-semibold text-slate-700 mb-3">PBD Pertengahan Tahun</h3><div class="space-y-2" id="analisis-mid-chart"></div></div>
+              <div><h3 class="font-semibold text-slate-700 mb-3">PBD Akhir Tahun</h3><div class="space-y-2" id="analisis-end-chart"></div></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6">
+            <h2 class="section-title"><i data-lucide="award" class="w-5 h-5 text-blue-600"></i> Statistik Gred UASA</h2>
+            <div class="space-y-3" id="analisis-uasa-stats"></div>
+          </div>
+          <div class="flex justify-end no-print"><button data-print class="print-btn"><i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan</button></div>
+        </section>
+
+        <section id="tab-tahun" class="tab-content hidden space-y-6">
+          <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6 overflow-x-auto">
+            <h2 class="section-title"><i data-lucide="calendar" class="w-5 h-5 text-emerald-600"></i> Perbandingan Mengikut Tahun</h2>
+            <div id="tahun-table-wrap"></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6"><h2 class="section-title">PBD Pertengahan</h2><div class="space-y-3" id="tahun-mid-chart"></div></div>
+            <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6"><h2 class="section-title">PBD Akhir</h2><div class="space-y-3" id="tahun-end-chart"></div></div>
+          </div>
+          <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6"><h2 class="section-title">UASA Mengikut Tahun</h2><div class="space-y-4" id="tahun-uasa-chart"></div></div>
+          <div class="flex justify-end no-print"><button data-print class="print-btn"><i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan</button></div>
+        </section>
+
+        <section id="tab-kelas" class="tab-content hidden space-y-6">
+          <div class="flex flex-wrap gap-3 items-center no-print bg-white rounded-lg shadow-sm border border-slate-100 p-4">
+            <span class="text-sm font-semibold text-slate-600">Filter Analisis:</span>
+            <select id="kelas-filter-tahun" class="input-field w-auto"><option value="">Semua Tahun</option></select>
+          </div>
+          <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6 overflow-x-auto">
+            <h2 class="section-title"><i data-lucide="users" class="w-5 h-5 text-emerald-600"></i> Perbandingan Mengikut Kelas</h2>
+            <div id="kelas-table-wrap"></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6"><h2 class="section-title">PBD Pertengahan</h2><div class="space-y-3" id="kelas-mid-chart"></div></div>
+            <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6"><h2 class="section-title">PBD Akhir</h2><div class="space-y-3" id="kelas-end-chart"></div></div>
+          </div>
+          <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-6"><h2 class="section-title">UASA Mengikut Kelas</h2><div class="space-y-4" id="kelas-uasa-chart"></div></div>
+          <div class="flex justify-end no-print"><button data-print class="print-btn"><i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan</button></div>
+        </section>
+
+        <section id="tab-murid" class="tab-content hidden space-y-6">
+          <div class="bg-white rounded-lg shadow-sm border border-slate-100 p-4 no-print">
+            <label for="murid-search" class="block text-sm font-semibold text-slate-600 mb-2">Cari Nama Murid</label>
+            <div class="relative max-w-xl">
+              <input id="murid-search" list="list-nama" type="text" placeholder="Pilih atau ketik nama murid..." class="input-field pr-10">
+              <i data-lucide="search" class="w-4 h-4 absolute right-3 top-3 text-slate-400 pointer-events-none"></i>
+            </div>
+          </div>
+          <div id="murid-empty" class="bg-white rounded-lg shadow-sm border border-slate-100 p-12 text-center">
+            <i data-lucide="user-x" class="w-16 h-16 mx-auto mb-4 text-slate-300"></i>
+            <p class="text-slate-500 font-medium">Sila pilih murid untuk melihat keputusan</p>
+          </div>
+          <div id="murid-result" class="hidden bg-white rounded-lg shadow-sm border border-slate-100 p-6 overflow-x-auto">
+            <h2 id="murid-title" class="section-title"><i data-lucide="history" class="w-5 h-5 text-emerald-600"></i> Sejarah Keputusan Akademik</h2>
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 border-b border-slate-100">
+                <tr>
+                  <th class="px-4 py-3 text-left font-semibold text-slate-600">Bil</th>
+                  <th class="px-4 py-3 text-left font-semibold text-slate-600">Tahun</th>
+                  <th class="px-4 py-3 text-left font-semibold text-slate-600">Kelas</th>
+                  <th class="px-4 py-3 text-center font-semibold text-emerald-700 bg-emerald-50">PBD Pertengahan</th>
+                  <th class="px-4 py-3 text-center font-semibold text-teal-700 bg-teal-50">PBD Akhir</th>
+                  <th class="px-4 py-3 text-center font-semibold text-blue-700 bg-blue-50">UASA</th>
+                </tr>
+              </thead>
+              <tbody id="murid-records-table"></tbody>
+            </table>
+          </div>
+          <div class="flex justify-end no-print"><button data-print class="print-btn"><i data-lucide="printer" class="w-4 h-4"></i> Cetak Keputusan</button></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="delete-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl p-6 max-w-sm w-full mx-4">
+      <h3 class="text-lg font-bold text-slate-800 mb-2">Padam Rekod?</h3>
+      <p class="text-sm text-slate-600 mb-6">Adakah anda pasti untuk memadam rekod ini? Tindakan ini tidak boleh dibatalkan.</p>
+      <div class="flex gap-3 justify-end">
+        <button id="cancel-delete" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2 rounded-lg transition">Batal</button>
+        <button id="confirm-delete" class="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg transition">Padam</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const hasAppsScript = Boolean(window.google && google.script && google.script.run);
+    const localKey = 'pbd-matematik-local-records';
+
+    let allRecords = [];
+    let optionData = { tahun: [], kelas: [], nama_murid: [] };
+    let editingId = null;
+    let deleteTarget = null;
+    let currentTab = 'data';
+
+    document.querySelectorAll('.input-field').forEach(el => {
+      el.classList.add('w-full', 'border', 'border-slate-200', 'rounded-lg', 'px-3', 'py-2.5', 'text-sm', 'focus:ring-2', 'focus:ring-emerald-500', 'focus:border-emerald-500', 'outline-none', 'bg-white');
+    });
+    document.querySelectorAll('.section-title').forEach(el => {
+      el.classList.add('text-lg', 'font-bold', 'text-slate-800', 'mb-4', 'flex', 'items-center', 'gap-2');
+    });
+    document.querySelectorAll('.print-btn').forEach(el => {
+      el.className = 'bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-2.5 rounded-lg text-sm transition flex items-center gap-2';
+    });
+
+    function h(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      })[char]);
+    }
+
+    function showStatus(text, type = 'green') {
+      const el = $('status-box');
+      el.textContent = text;
+      el.className = `no-print px-4 py-3 rounded-lg text-sm font-semibold ${type === 'red' ? 'bg-red-50 text-red-700' : type === 'blue' ? 'bg-blue-50 text-blue-700' : 'bg-green-50 text-green-700'}`;
+      el.classList.remove('hidden');
+      clearTimeout(showStatus.timer);
+      showStatus.timer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function serverCall(name, ...args) {
+      if (hasAppsScript) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)[name](...args);
+        });
+      }
+      return mockServerCall(name, ...args);
+    }
+
+    async function mockServerCall(name, ...args) {
+      const records = JSON.parse(localStorage.getItem(localKey) || '[]');
+      const save = (items) => localStorage.setItem(localKey, JSON.stringify(items));
+      const optionsFromRecords = () => ({
+        tahun: unique([...Array.from({ length: 13 }, (_, i) => String(2023 + i)), ...records.map(r => r.tahun)]).sort(),
+        kelas: unique(records.map(r => r.kelas)).sort(),
+        nama_murid: unique(records.map(r => r.nama_murid)).sort()
+      });
+
+      if (name === 'bootstrap') return { records, options: optionsFromRecords(), spreadsheetUrl: '' };
+      if (name === 'createRecord') {
+        const item = { ...args[0], id: crypto.randomUUID(), __backendId: '', created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+        item.__backendId = item.id;
+        records.push(item);
+        save(records);
+        return { isOk: true, record: item };
+      }
+      if (name === 'updateRecord') {
+        const item = args[0];
+        const index = records.findIndex(r => r.id === item.id);
+        if (index >= 0) records[index] = { ...records[index], ...item, __backendId: item.id, updated_at: new Date().toISOString() };
+        save(records);
+        return { isOk: index >= 0 };
+      }
+      if (name === 'deleteRecord') {
+        const id = typeof args[0] === 'string' ? args[0] : args[0].id || args[0].__backendId;
+        save(records.filter(r => r.id !== id));
+        return { isOk: true };
+      }
+      return null;
+    }
+
+    function unique(values) {
+      return [...new Set(values.map(v => String(v || '').trim()).filter(Boolean))];
+    }
+
+    function normalizeRecord(record) {
+      return { ...record, id: record.id || record.__backendId, __backendId: record.__backendId || record.id };
+    }
+
+    async function loadData() {
+      showStatus('Memuatkan data daripada Google Sheet...', 'blue');
+      try {
+        const payload = await serverCall('bootstrap');
+        allRecords = (payload.records || []).map(normalizeRecord);
+        optionData = payload.options || { tahun: [], kelas: [], nama_murid: [] };
+        if (payload.spreadsheetUrl) {
+          const link = $('sheet-link');
+          link.href = payload.spreadsheetUrl;
+          link.classList.remove('hidden');
+          link.classList.add('flex');
+        }
+        hydrateOptions();
+        renderAll();
+        showStatus(hasAppsScript ? 'Data berjaya dimuatkan daripada Google Sheet.' : 'Mod semakan tempatan aktif. Data sebenar akan disimpan selepas deploy Apps Script.');
+      } catch (err) {
+        showStatus('Ralat memuatkan data: ' + err.message, 'red');
+      }
+    }
+
+    function hydrateOptions() {
+      optionData.tahun = unique([...optionData.tahun, ...allRecords.map(r => r.tahun)]).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+      optionData.kelas = unique([...optionData.kelas, ...allRecords.map(r => r.kelas)]).sort((a, b) => a.localeCompare(b));
+      optionData.nama_murid = unique([...optionData.nama_murid, ...allRecords.map(r => r.nama_murid)]).sort((a, b) => a.localeCompare(b));
+
+      fillSelect($('inp-tahun'), optionData.tahun, 'Pilih Tahun');
+      fillSelect($('filter-tahun'), optionData.tahun, 'Semua Tahun');
+      fillSelect($('analisis-filter-tahun'), optionData.tahun, 'Semua Tahun');
+      fillSelect($('kelas-filter-tahun'), optionData.tahun, 'Semua Tahun');
+      fillSelect($('filter-kelas'), optionData.kelas, 'Semua Kelas');
+      fillSelect($('analisis-filter-kelas'), optionData.kelas, 'Semua Kelas');
+      fillDatalist($('list-nama'), optionData.nama_murid);
+      fillDatalist($('list-kelas'), optionData.kelas);
+    }
+
+    function fillSelect(select, values, placeholder) {
+      const current = select.value;
+      select.innerHTML = `<option value="">${h(placeholder)}</option>` + values.map(value => `<option value="${h(value)}">${h(value)}</option>`).join('');
+      if (values.includes(current)) select.value = current;
+    }
+
+    function fillDatalist(list, values) {
+      list.innerHTML = values.map(value => `<option value="${h(value)}"></option>`).join('');
+    }
+
+    function renderAll() {
+      renderTable();
+      updateStats();
+      if (currentTab === 'analisis') generateAnalysis();
+      if (currentTab === 'tahun') generateTahunReport();
+      if (currentTab === 'kelas') generateKelasReport();
+      if (currentTab === 'murid') displayMuridResult($('murid-search').value.trim());
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getFiltered() {
+      const year = $('filter-tahun').value;
+      const kelas = $('filter-kelas').value;
+      const search = $('filter-search').value.toLowerCase();
+      return allRecords.filter(r => (!year || r.tahun === year) && (!kelas || r.kelas === kelas) && (!search || r.nama_murid.toLowerCase().includes(search)));
+    }
+
+    function isUasaPass(grade) {
+      return grade && ['A', 'B', 'C', 'D', 'E'].includes(grade);
+    }
+
+    function tpBadge(tp) {
+      if (!tp) return '<span class="badge bg-slate-100 text-slate-600">-</span>';
+      const n = Number(tp);
+      const colors = n >= 4 ? 'bg-emerald-100 text-emerald-700' : n >= 2 ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700';
+      return `<span class="badge ${colors}">TP ${h(tp)}</span>`;
+    }
+
+    function gredBadge(grade) {
+      if (!grade) return '<span class="badge bg-slate-100 text-slate-600">-</span>';
+      const colors = { A: 'bg-emerald-100 text-emerald-700', B: 'bg-blue-100 text-blue-700', C: 'bg-amber-100 text-amber-700', D: 'bg-orange-100 text-orange-700', E: 'bg-red-100 text-red-700', F: 'bg-red-200 text-red-800' };
+      return `<span class="badge ${colors[grade] || 'bg-slate-100 text-slate-600'}">${h(grade)}</span>`;
+    }
+
+    function renderTable() {
+      const filtered = getFiltered();
+      const tbody = $('table-body');
+      $('empty-state').classList.toggle('hidden', filtered.length > 0);
+      tbody.innerHTML = filtered.map((r, index) => `
+        <tr class="border-b border-slate-50 hover:bg-slate-50 transition">
+          <td class="px-4 py-3 text-slate-500">${index + 1}</td>
+          <td class="px-4 py-3 font-medium">${h(r.tahun)}</td>
+          <td class="px-4 py-3 font-medium text-slate-800">${h(r.nama_murid)}</td>
+          <td class="px-4 py-3">${h(r.kelas)}</td>
+          <td class="px-4 py-3 text-center">${tpBadge(r.pbd_pertengahan)}</td>
+          <td class="px-4 py-3 text-center">${tpBadge(r.pbd_akhir)}</td>
+          <td class="px-4 py-3 text-center">${gredBadge(r.uasa)}</td>
+          <td class="px-4 py-3 text-center no-print">
+            <div class="flex justify-center gap-2">
+              <button data-edit-btn="${h(r.id)}" class="bg-blue-100 text-blue-600 hover:bg-blue-200 font-medium px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1"><i data-lucide="edit" class="w-3.5 h-3.5"></i> Edit</button>
+              <button data-delete-btn="${h(r.id)}" class="bg-red-100 text-red-600 hover:bg-red-200 font-medium px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Padam</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateStats() {
+      const total = allRecords.length;
+      $('stat-total').textContent = total;
+      $('stat-mid').textContent = pct(allRecords.filter(r => Number(r.pbd_pertengahan) >= 4).length, total);
+      $('stat-end').textContent = pct(allRecords.filter(r => Number(r.pbd_akhir) >= 4).length, total);
+      $('stat-uasa').textContent = pct(allRecords.filter(r => isUasaPass(r.uasa)).length, total);
+    }
+
+    function pct(count, total) {
+      return total ? `${Math.round(count / total * 100)}%` : '0%';
+    }
+
+    async function submitForm(event) {
+      event.preventDefault();
+      const record = {
+        tahun: $('inp-tahun').value.trim(),
+        nama_murid: $('inp-nama').value.trim(),
+        kelas: $('inp-kelas').value.trim(),
+        pbd_pertengahan: $('inp-pbd-mid').value,
+        pbd_akhir: $('inp-pbd-end').value,
+        uasa: $('inp-uasa').value
+      };
+
+      if (!record.tahun || !record.nama_murid || !record.kelas) {
+        showStatus('Sila isi Tahun, Nama Murid, dan Kelas.', 'red');
+        return;
+      }
+
+      const btn = $('submit-btn');
+      btn.disabled = true;
+      btn.textContent = editingId ? 'Mengemas kini...' : 'Menyimpan...';
+      const wasEditing = Boolean(editingId);
+      try {
+        const result = editingId
+          ? await serverCall('updateRecord', { ...allRecords.find(r => r.id === editingId), ...record, id: editingId })
+          : await serverCall('createRecord', record);
+        if (!result || !result.isOk) throw new Error(result && result.error ? result.error : 'Operasi tidak berjaya.');
+
+        await loadData();
+        resetForm();
+        showStatus(wasEditing ? 'Rekod berjaya dikemas kini.' : 'Rekod berjaya disimpan.');
+      } catch (err) {
+        showStatus('Ralat: ' + err.message, 'red');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Simpan';
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function editRecord(id) {
+      const record = allRecords.find(r => r.id === id);
+      if (!record) return;
+      editingId = id;
+      $('inp-tahun').value = record.tahun;
+      $('inp-nama').value = record.nama_murid;
+      $('inp-kelas').value = record.kelas;
+      $('inp-pbd-mid').value = record.pbd_pertengahan || '';
+      $('inp-pbd-end').value = record.pbd_akhir || '';
+      $('inp-uasa').value = record.uasa || '';
+      $('form-panel').classList.remove('hidden');
+      $('form-chevron').style.transform = 'rotate(180deg)';
+      $('submit-btn').innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Simpan Perubahan';
+      $('cancel-edit-btn').classList.remove('hidden');
+      $('form-title').innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5 text-amber-500"></i> MOD EDIT - Mengubah data untuk: <span class="font-bold text-slate-800">${h(record.nama_murid)}</span>`;
+      $('form-title').className = 'bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg mb-4 flex items-center gap-2';
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function resetForm() {
+      editingId = null;
+      $('add-form').reset();
+      $('submit-btn').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Simpan';
+      $('cancel-edit-btn').classList.add('hidden');
+      $('form-title').className = 'hidden';
+      $('form-title').innerHTML = '';
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function countsBy(records, field, values) {
+      const counts = Object.fromEntries(values.map(value => [value, 0]));
+      records.forEach(record => {
+        if (counts[record[field]] !== undefined) counts[record[field]]++;
+      });
+      return counts;
+    }
+
+    function countCards(records, field, prefix, scheme = 'emerald') {
+      const counts = countsBy(records, field, ['1', '2', '3', '4', '5', '6']);
+      const total = records.length;
+      return Object.keys(counts).map(key => {
+        const isHigh = Number(key) >= 4;
+        const color = isHigh ? (scheme === 'teal' ? 'bg-teal-50 text-teal-700' : 'bg-emerald-50 text-emerald-700') : Number(key) >= 2 ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700';
+        return `<div class="${color} p-3 rounded-lg"><div class="flex justify-between items-center"><span class="font-semibold">${prefix} ${key}</span><span class="text-lg font-bold">${counts[key]} murid</span></div><div class="text-xs mt-1">${pct(counts[key], total)} dari jumlah</div></div>`;
+      }).join('');
+    }
+
+    function barRows(records, field, labels, colors) {
+      const counts = countsBy(records, field, labels);
+      const total = records.length;
+      const max = Math.max(1, ...Object.values(counts));
+      return labels.map(label => {
+        const count = counts[label];
+        const width = Math.max(2, Math.round(count / max * 100));
+        return `<div><div class="flex justify-between text-xs font-medium mb-1"><span>${h(field.includes('uasa') ? 'Gred ' + label : 'TP ' + label)}</span><span>${count} murid (${pct(count, total)})</span></div><div style="background:#e5e7eb;height:24px;border-radius:6px;overflow:hidden"><div style="background:${colors[label]};height:100%;width:${width}%"></div></div></div>`;
+      }).join('');
+    }
+
+    function getAnalysisFiltered() {
+      const year = $('analisis-filter-tahun').value;
+      const kelas = $('analisis-filter-kelas').value;
+      return allRecords.filter(r => (!year || r.tahun === year) && (!kelas || r.kelas === kelas));
+    }
+
+    function generateAnalysis() {
+      const records = getAnalysisFiltered();
+      if (!records.length) {
+        ['analisis-tp-mid-count', 'analisis-tp-end-count', 'analisis-uasa-stats', 'analisis-mid-chart', 'analisis-end-chart'].forEach(id => $(id).innerHTML = '<p class="text-sm text-slate-400">Tiada data</p>');
+        $('analisis-uasa-pct').textContent = '0%';
+        return;
+      }
+      $('analisis-uasa-pct').textContent = pct(records.filter(r => isUasaPass(r.uasa)).length, records.length);
+      $('analisis-tp-mid-count').innerHTML = countCards(records, 'pbd_pertengahan', 'TP', 'emerald');
+      $('analisis-tp-end-count').innerHTML = countCards(records, 'pbd_akhir', 'TP', 'teal');
+      $('analisis-mid-chart').innerHTML = barRows(records, 'pbd_pertengahan', ['1','2','3','4','5','6'], tpColors('#10b981'));
+      $('analisis-end-chart').innerHTML = barRows(records, 'pbd_akhir', ['1','2','3','4','5','6'], tpColors('#14b8a6'));
+      $('analisis-uasa-stats').innerHTML = uasaStats(records);
+    }
+
+    function tpColors(highColor) {
+      return { 1: '#ef4444', 2: '#f59e0b', 3: '#f59e0b', 4: highColor, 5: highColor, 6: highColor };
+    }
+
+    function uasaStats(records) {
+      const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const counts = countsBy(records, 'uasa', labels);
+      const total = records.length;
+      const colors = {
+        A: 'bg-emerald-100 text-emerald-700', B: 'bg-blue-100 text-blue-700', C: 'bg-amber-100 text-amber-700',
+        D: 'bg-orange-100 text-orange-700', E: 'bg-red-100 text-red-700', F: 'bg-red-200 text-red-800'
+      };
+      const desc = { A: '82-100 Cemerlang', B: '66-81 Kepujian', C: '50-65 Baik', D: '35-49 Memuaskan', E: '20-34 Tahap Minimum', F: '0-19 Tidak Mencapai' };
+      return labels.map(label => `<div class="${colors[label]} p-4 rounded-lg"><div class="flex justify-between items-center mb-1"><span class="font-bold text-lg">Gred ${label}</span><span class="font-semibold">${counts[label]} murid</span></div><div class="text-sm opacity-90 mb-2">${desc[label]}</div><div class="w-full bg-white/40 rounded-full h-2"><div class="bg-current h-full rounded-full" style="width:${records.length ? Math.round(counts[label] / total * 100) : 0}%"></div></div><div class="text-xs mt-1 text-right">${pct(counts[label], total)}</div></div>`).join('');
+    }
+
+    function groupedTable(groups, firstHeader) {
+      const labels = ['1','2','3','4','5','6'];
+      const grades = ['A','B','C','D','E','F'];
+      const rows = Object.keys(groups).sort().map(name => {
+        const records = groups[name];
+        const mid = countsBy(records, 'pbd_pertengahan', labels);
+        const end = countsBy(records, 'pbd_akhir', labels);
+        const uasa = countsBy(records, 'uasa', grades);
+        return `<tr class="border-b border-slate-50 hover:bg-slate-50">
+          <td class="px-3 py-2 font-semibold text-slate-800">${h(name)}</td>
+          <td class="px-3 py-2 text-center font-bold text-slate-700 bg-slate-50">${records.length}</td>
+          ${labels.map(label => `<td class="px-2 py-2 text-center bg-emerald-50 text-emerald-700 font-semibold">${mid[label]}</td>`).join('')}
+          ${labels.map(label => `<td class="px-2 py-2 text-center bg-teal-50 text-teal-700 font-semibold">${end[label]}</td>`).join('')}
+          ${grades.map(label => `<td class="px-2 py-2 text-center ${label === 'F' ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'} font-semibold">${uasa[label]}</td>`).join('')}
+        </tr>`;
+      }).join('') || '<tr><td colspan="20" class="px-4 py-6 text-center text-slate-400">Tiada data dijumpai</td></tr>';
+      return `<table class="w-full text-xs">
+        <thead class="bg-slate-50 border-b border-slate-100">
+          <tr><th class="px-3 py-2 text-left font-bold text-slate-600">${firstHeader}</th><th class="px-3 py-2 text-center font-bold text-slate-600">Jumlah</th><th colspan="6" class="px-3 py-2 text-center font-bold text-emerald-700 bg-emerald-50">PBD Pertengahan</th><th colspan="6" class="px-3 py-2 text-center font-bold text-teal-700 bg-teal-50">PBD Akhir</th><th colspan="6" class="px-3 py-2 text-center font-bold text-blue-700 bg-blue-50">UASA</th></tr>
+          <tr><th></th><th></th>${labels.map(label => `<th class="px-2 py-2 text-center bg-emerald-50">TP${label}</th>`).join('')}${labels.map(label => `<th class="px-2 py-2 text-center bg-teal-50">TP${label}</th>`).join('')}${grades.map(label => `<th class="px-2 py-2 text-center bg-blue-50">${label}</th>`).join('')}</tr>
+        </thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function groupBy(records, field) {
+      return records.reduce((acc, record) => {
+        const key = record[field] || '-';
+        acc[key] = acc[key] || [];
+        acc[key].push(record);
+        return acc;
+      }, {});
+    }
+
+    function groupedBars(groups, field, containerId, labelPrefix) {
+      const labels = field === 'uasa' ? ['A','B','C','D','E','F'] : ['1','2','3','4','5','6'];
+      const colors = field === 'uasa'
+        ? { A: '#10b981', B: '#3b82f6', C: '#f59e0b', D: '#f97316', E: '#ef4444', F: '#dc2626' }
+        : tpColors(field === 'pbd_akhir' ? '#14b8a6' : '#10b981');
+      $(containerId).innerHTML = Object.keys(groups).sort().map(group => {
+        const records = groups[group];
+        const counts = countsBy(records, field, labels);
+        const max = Math.max(1, ...Object.values(counts));
+        return labels.map(label => {
+          const count = counts[label];
+          const width = Math.round(count / max * 100);
+          return `<div class="pb-2"><div class="flex justify-between text-xs font-semibold mb-1"><span class="text-slate-600">${h(labelPrefix)} ${h(group)} - ${field === 'uasa' ? 'Gred' : 'TP'} ${label}</span><span class="text-slate-800">${count} murid (${pct(count, records.length)})</span></div><div style="background:#e5e7eb;height:20px;border-radius:6px;overflow:hidden"><div style="background:${colors[label]};height:100%;width:${width}%"></div></div></div>`;
+        }).join('');
+      }).join('') || '<p class="text-sm text-slate-400">Tiada data</p>';
+    }
+
+    function generateTahunReport() {
+      const groups = groupBy(allRecords, 'tahun');
+      $('tahun-table-wrap').innerHTML = groupedTable(groups, 'Tahun');
+      groupedBars(groups, 'pbd_pertengahan', 'tahun-mid-chart', 'Tahun');
+      groupedBars(groups, 'pbd_akhir', 'tahun-end-chart', 'Tahun');
+      groupedBars(groups, 'uasa', 'tahun-uasa-chart', 'Tahun');
+    }
+
+    function generateKelasReport() {
+      const year = $('kelas-filter-tahun').value;
+      const records = year ? allRecords.filter(r => r.tahun === year) : allRecords;
+      const groups = groupBy(records, 'kelas');
+      $('kelas-table-wrap').innerHTML = groupedTable(groups, 'Kelas');
+      groupedBars(groups, 'pbd_pertengahan', 'kelas-mid-chart', 'Kelas');
+      groupedBars(groups, 'pbd_akhir', 'kelas-end-chart', 'Kelas');
+      groupedBars(groups, 'uasa', 'kelas-uasa-chart', 'Kelas');
+    }
+
+    function displayMuridResult(name) {
+      const selected = name.trim();
+      const records = allRecords.filter(r => r.nama_murid === selected).sort((a, b) => String(a.tahun).localeCompare(String(b.tahun)));
+      $('murid-empty').classList.toggle('hidden', records.length > 0);
+      $('murid-result').classList.toggle('hidden', records.length === 0);
+      if (!records.length) return;
+      $('murid-title').innerHTML = `<i data-lucide="history" class="w-5 h-5 text-emerald-600"></i> Sejarah Keputusan Akademik: ${h(selected)}`;
+      $('murid-records-table').innerHTML = records.map((r, index) => `
+        <tr class="border-b border-slate-50 hover:bg-slate-50">
+          <td class="px-4 py-3 text-slate-600">${index + 1}</td>
+          <td class="px-4 py-3 font-semibold text-slate-800">${h(r.tahun)}</td>
+          <td class="px-4 py-3 text-slate-700">${h(r.kelas)}</td>
+          <td class="px-4 py-3 text-center">${tpBadge(r.pbd_pertengahan)}</td>
+          <td class="px-4 py-3 text-center">${tpBadge(r.pbd_akhir)}</td>
+          <td class="px-4 py-3 text-center">${gredBadge(r.uasa)}</td>
+        </tr>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      $(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('bg-white/25', btn.dataset.tab === tab);
+        btn.classList.toggle('bg-white/15', btn.dataset.tab !== tab);
+      });
+      if (tab === 'analisis') generateAnalysis();
+      if (tab === 'tahun') generateTahunReport();
+      if (tab === 'kelas') generateKelasReport();
+      if (tab === 'murid') displayMuridResult($('murid-search').value);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    $('toggle-form-btn').addEventListener('click', () => {
+      $('form-panel').classList.toggle('hidden');
+      $('form-chevron').style.transform = $('form-panel').classList.contains('hidden') ? '' : 'rotate(180deg)';
+    });
+    $('add-form').addEventListener('submit', submitForm);
+    $('cancel-edit-btn').addEventListener('click', resetForm);
+    $('reload-btn').addEventListener('click', loadData);
+    $('filter-tahun').addEventListener('change', renderTable);
+    $('filter-kelas').addEventListener('change', renderTable);
+    $('filter-search').addEventListener('input', renderTable);
+    $('analisis-filter-tahun').addEventListener('change', generateAnalysis);
+    $('analisis-filter-kelas').addEventListener('change', generateAnalysis);
+    $('kelas-filter-tahun').addEventListener('change', generateKelasReport);
+    $('murid-search').addEventListener('change', e => displayMuridResult(e.target.value));
+    $('murid-search').addEventListener('input', e => {
+      if (optionData.nama_murid.includes(e.target.value.trim())) displayMuridResult(e.target.value);
+    });
+
+    document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.querySelectorAll('[data-print]').forEach(btn => btn.addEventListener('click', () => window.print()));
+    document.addEventListener('click', (event) => {
+      const editBtn = event.target.closest('[data-edit-btn]');
+      const deleteBtn = event.target.closest('[data-delete-btn]');
+      if (editBtn) editRecord(editBtn.dataset.editBtn);
+      if (deleteBtn) {
+        deleteTarget = allRecords.find(r => r.id === deleteBtn.dataset.deleteBtn);
+        if (deleteTarget) $('delete-modal').classList.remove('hidden');
+      }
+    });
+    $('cancel-delete').addEventListener('click', () => {
+      deleteTarget = null;
+      $('delete-modal').classList.add('hidden');
+    });
+    $('confirm-delete').addEventListener('click', async () => {
+      if (!deleteTarget) return;
+      try {
+        const result = await serverCall('deleteRecord', deleteTarget.id);
+        if (!result || !result.isOk) throw new Error(result && result.error ? result.error : 'Rekod tidak dapat dipadam.');
+        $('delete-modal').classList.add('hidden');
+        deleteTarget = null;
+        await loadData();
+        showStatus('Rekod berjaya dipadam.');
+      } catch (err) {
+        showStatus('Ralat: ' + err.message, 'red');
+      }
+    });
+
+    const style = document.createElement('style');
+    style.textContent = '.badge{display:inline-block;padding:.125rem .625rem;border-radius:999px;font-size:.75rem;font-weight:700;white-space:nowrap}';
+    document.head.appendChild(style);
+
+    loadData().then(() => {
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
